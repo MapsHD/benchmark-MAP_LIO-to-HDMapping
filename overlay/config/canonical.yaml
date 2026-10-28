@@ -1,0 +1,60 @@
+# MAP_LIO parameters for the benchmark's canonical bag (Hesai QT64 as
+# sensor_msgs/PointCloud2 with a float32 relative per-point time; /lidar/imu in
+# the lidar frame, m/s^2). Upstream config/hesai.yaml with only the sensor setup
+# changed:
+#   - topics /lidar/pointcloud and /lidar/imu; the run script converts the
+#     points to the Hesai driver's point format first (lidar_type 0 stays)
+#   - time_sync_en false: LiDAR and IMU share one clock in the bag
+#   - max_dist 60; extrinsics identity (the IMU is in the lidar frame)
+#   - als_path empty (no ALS map); dense_publish_en true: /cloud_registered
+#     carries the full deskewed scan instead of the downsampled one, for the
+#     HDMapping map (output only), as in bunker.yaml
+common:
+    lid_topic :  "/lidar/pointcloud"
+    imu_topic :  "/lidar/imu"
+    gnss_topic:  "/gps/gps"
+    time_sync_en: false        # ONLY turn on when external time synchronization is really not possible
+    time_offset_lidar_to_imu: 0.0 # Time offset between lidar and IMU 
+                                  # This param will take effect no matter what time_sync_en is. So if the time offset is not known exactly, please set as 0.0
+preprocess:
+    lidar_type: 0                # 0 for hesai, # 1 for Velodyne, 2 for ouster,
+    point_step : 1               # i+= point_step  
+    min_dist: .5 
+    max_dist: 60
+
+mapping:
+    acc_cov:  0.1
+    gyr_cov:  0.1
+    b_acc_cov:  0.0001
+    b_gyr_cov:  0.0001
+    extrinsic_est_en: false      # true: enable the online estimation of IMU-LiDAR extrinsic
+    
+    GNSS_IMU_calibration_distance: 30 
+    #transform the point cloud to imu frame,  P_lidar seen from IMU will be P_imu = R*P_lidar+T
+    extrinsic_T: [ 0.0, 0.0, 0.0 ]
+    extrinsic_R: [ 1, 0, 0,
+                   0, 1, 0,
+                   0, 0, 1]
+
+
+    # 
+    # extrinsic_R: [ 0, 0.866, -0.5,
+    #                1, 0, 0,
+    #                0, -0.5, -0.866]
+
+    # extrinsic_T: [-0.13, -0.061, 0] 
+    
+    
+    
+
+
+als: 
+    closest_N_files: 4
+    downsample: true 
+    # als_path: "/media/eugeniu/T7/NLS_las/"   # sparse ALS from NlS
+    als_path: ""
+
+publish:
+    scan_publish_en:  true       
+    dense_publish_en: true      
+    

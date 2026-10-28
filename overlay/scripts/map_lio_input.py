@@ -13,7 +13,8 @@
    - Relative per-point float32 'time' [s] after the header stamp (e.g. Livox
      clouds aggregated by livox_bag_aggregate, like the Bunker DVI -pc.bag):
      the LiDAR topic is rewritten in the Hesai format into <output_bag>,
-     with timestamp = header stamp + time and ring = 'line' (0 if absent),
+     with timestamp = header stamp + time and ring = 'ring', else 'line' (0 if
+     absent; MAP_LIO only checks that the field exists),
      non-finite points dropped and points ordered by time, as the Hesai
      driver delivers them. The IMU (and GNSS) topics are copied unchanged,
      header stamps and bag times are kept, so the result stays in bag time.
@@ -64,7 +65,9 @@ def to_hesai(msg):
     if 'intensity' in a.dtype.names:
         out['intensity'] = a['intensity']
     out['timestamp'] = msg.header.stamp.to_sec() + a['time'].astype(np.float64)
-    if 'line' in a.dtype.names:
+    if 'ring' in a.dtype.names:
+        out['ring'] = a['ring']
+    elif 'line' in a.dtype.names:
         out['ring'] = a['line']
 
     cloud = PointCloud2()
@@ -109,7 +112,7 @@ def main():
             names = [t for t, i in topics.items() if i.msg_type == msg_type]
             print(f"[input] {msg_type} topics in this bag: {', '.join(names) or '(none)'}")
         print("[input] Set common/lid_topic and common/imu_topic in the parameter file (CONFIG_FILE).")
-        print("[input] For the Bunker DVI dataset use reg-1.bag-pc.bag (LiDAR on /livox/pointcloud).")
+        print("[input] The canonical bag has /lidar/pointcloud and /lidar/imu (CONFIG_FILE=canonical.yaml).")
         sys.exit(42)
 
     _, first, _ = next(bag.read_messages(topics=[lid_topic]))

@@ -35,8 +35,9 @@ CLOUD_TOPIC="${CLOUD_TOPIC:-/cloud_registered}"
 
 # MAP_LIO parameter file (LiDAR/IMU topics, extrinsics, noise, ranges): a file
 # on the host, or the name of one shipped in the image (MAP_LIO's hesai.yaml,
-# the benchmark's bunker.yaml). Default: the Bunker DVI dataset (Livox Mid-360).
-CONFIG_FILE="${CONFIG_FILE:-bunker.yaml}"
+# the benchmark's bunker.yaml and canonical.yaml). Default: the benchmark's
+# canonical bag (Hesai QT64, /lidar/pointcloud + /lidar/imu).
+CONFIG_FILE="${CONFIG_FILE:-canonical.yaml}"
 
 # RViz on by default — the live view of how MAP_LIO tracks the dataset.
 USE_RVIZ="${USE_RVIZ:-1}"
@@ -53,8 +54,8 @@ usage() {
   echo "If no arguments are provided, a GUI file selector will be used."
   echo
   echo "Environment variables:"
-  echo "  CONFIG_FILE  - MAP_LIO parameter file: a host *.yaml, or hesai.yaml / bunker.yaml"
-  echo "                 shipped in the image                (default: bunker.yaml)"
+  echo "  CONFIG_FILE  - MAP_LIO parameter file: a host *.yaml, or hesai.yaml / bunker.yaml /"
+  echo "                 canonical.yaml shipped in the image (default: canonical.yaml)"
   echo "  ODOM_TOPIC   - MAP_LIO odometry output topic    (default: /Odometry)"
   echo "  CLOUD_TOPIC  - MAP_LIO registered cloud topic   (default: /cloud_registered)"
   echo "  USE_RVIZ     - 1/0, launch RViz live view       (default: 1)"
@@ -134,6 +135,7 @@ docker run -it --rm \
   --network host \
   -e DISPLAY=$DISPLAY \
   -e ROS_HOME=/tmp/.ros \
+  -e DISABLE_ROS1_EOL_WARNINGS=1 \
   -e LIBGL_ALWAYS_SOFTWARE="$LIBGL_ENV" \
   -e RVIZ_ARG="$RVIZ_ARG" \
   -e CONFIG_CONTAINER="$CONFIG_CONTAINER" \
@@ -298,6 +300,7 @@ echo "=== Converting recorded bag to HDMapping session ==="
 docker run -it --rm \
   --network host \
   -e ROS_HOME=/tmp/.ros \
+  -e DISABLE_ROS1_EOL_WARNINGS=1 \
   -u 1000:1000 \
   -v "$BAG_OUTPUT_HOST":"$BAG_OUTPUT_CONTAINER" \
   "$IMAGE_NAME" \
