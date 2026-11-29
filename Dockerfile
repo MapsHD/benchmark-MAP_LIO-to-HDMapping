@@ -96,6 +96,16 @@ COPY ./overlay/launch/  ./src/MAP_LIO/launch/
 COPY ./overlay/config/  ./src/MAP_LIO/config/
 COPY ./overlay/scripts/ /ros_ws/scripts/
 
+# Upstream bug: DataHandler's `bool lidar_pushed` is never initialised. With a
+# garbage value (seen: 2) sync_packages never loads the first scan, so every
+# scan is skipped ("Issue in sync_packages ... imu:0") and nothing is
+# published; whether it happens depends on the memory contents at start.
+# Initialise it to false, as FAST-LIO does. Fails the build if the line changes.
+RUN f=src/MAP_LIO/include/DataHandler.hpp && \
+    [ "$(grep -c '^    bool lidar_pushed, flg_first_scan = true,' $f)" = 1 ] && \
+    sed -i 's/^    bool lidar_pushed, flg_first_scan = true,/    bool lidar_pushed = false, flg_first_scan = true,/' $f && \
+    [ "$(grep -c 'bool lidar_pushed = false,' $f)" = 1 ]
+
 # Build MAP_LIO in lidar-inertial mode (no prior ALS map, USE_ALS=OFF, so
 # LASzip/libLAS are not needed) and the converter. The final guard fails the
 # image build loudly if an executable is missing.
